@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>საახალწლო ქვესტი — საჩუქრების ძებნა</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --cream: #F7F3E8;
+      --pine: #2D5A3C;
+      --crimson: #9E2A2B;
+      --gold: #C59B27;
+      --ink: #222623;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans Georgian', 'Inter', sans-serif;
+      background-color: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(45, 90, 60, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 88% 14%, rgba(158, 42, 43, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(197, 155, 39, 0.12) 0%, transparent 50%);
+    }
+
+    /* Subtle festive card frame */
+    .quest-card {
+      background: #FFFDF8;
+      border: 2px solid rgba(197, 155, 39, 0.55);
+      box-shadow:
+        0 18px 40px rgba(34, 38, 35, 0.10),
+        inset 0 0 0 6px var(--cream);
+    }
+
+    /* Animated reveal card when a hiding spot unlocks */
+    @keyframes revealPop {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+      }
+      70% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.01);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .reveal-anim {
+      animation: revealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Gentle shake on wrong guess */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake-anim {
+      animation: gentleShake 0.36s ease-in-out;
+    }
+
+    /* Tactile festive button */
+    .btn-festive {
+      background: linear-gradient(135deg, #9E2A2B 0%, #7E1F20 100%);
+      border: 1px solid rgba(197, 155, 39, 0.65);
+      box-shadow: 0 6px 0 #5C1415, 0 10px 20px rgba(158, 42, 43, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-festive:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-festive:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #5C1415, 0 4px 10px rgba(158, 42, 43, 0.2);
+    }
+
+    .btn-pine {
+      background: linear-gradient(135deg, #2D5A3C 0%, #1F422B 100%);
+      border: 1px solid rgba(197, 155, 39, 0.55);
+      box-shadow: 0 5px 0 #152E1E, 0 8px 16px rgba(45, 90, 60, 0.22);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-pine:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #152E1E;
+    }
+
+    /* Sound-free confetti / sparkle layer */
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 50;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -18px;
+      border-radius: 3px;
+      opacity: 0;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translateY(-20px) rotate(0deg) scale(1);
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(105vh) rotate(720deg) scale(0.85);
+      }
+    }
+  </style>
+</head>
+<body class="px-3 py-5 sm:px-6 sm:py-8 flex flex-col items-center">
+  <!-- Confetti / sparkle celebration container -->
+  <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+
+  <main class="w-full max-w-xl flex flex-col gap-4">
+    <!-- Top Header Card -->
+    <header class="quest-card rounded-3xl p-5 sm:p-6 text-center relative overflow-hidden">
+      <!-- Decorative corner SVG sprigs -->
+      <svg
+        class="w-16 h-16 sm:w-20 sm:h-20 absolute -top-2 -left-2 opacity-90 pointer-events-none"
+        viewBox="0 0 100 100"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M10 85 Q35 45 85 15" stroke="#2D5A3C" stroke-width="5" stroke-linecap="round" />
+        <ellipse cx="32" cy="52" rx="16" ry="8" transform="rotate(-35 32 52)" fill="#2D5A3C" />
+        <ellipse cx="56" cy="30" rx="15" ry="7" transform="rotate(-22 56 30)" fill="#3C734F" />
+        <circle cx="64" cy="44" r="6" fill="#9E2A2B" />
+        <circle cx="75" cy="36" r="5" fill="#9E2A2B" />
+        <circle cx="54" cy="50" r="4.5" fill="#C59B27" />
+      </svg>
+
+      <svg
+        class="w-16 h-16 sm:w-20 sm:h-20 absolute -top-2 -right-2 opacity-90 pointer-events-none scale-x-[-1]"
+        viewBox="0 0 100 100"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M10 85 Q35 45 85 15" stroke="#2D5A3C" stroke-width="5" stroke-linecap="round" />
+        <ellipse cx="32" cy="52" rx="16" ry="8" transform="rotate(-35 32 52)" fill="#2D5A3C" />
+        <ellipse cx="56" cy="30" rx="15" ry="7" transform="rotate(-22 56 30)" fill="#3C734F" />
+        <circle cx="64" cy="44" r="6" fill="#9E2A2B" />
+        <circle cx="75" cy="36" r="5" fill="#9E2A2B" />
+        <circle cx="54" cy="50" r="4.5" fill="#C59B27" />
+      </svg>
+
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-semibold mb-2 bg-[#2D5A3C]/10 text-[#2D5A3C] border border-[#C59B27]/50">
+        <span>✦</span>
+        <span>საახალწლო საჩუქრების ქვესტი</span>
+        <span>✦</span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#9E2A2B]">
+        საახალწლო ქვესტი — საჩუქრების ძებნა
+      </h1>
+      <p class="text-sm sm:text-base text-[#4A524C] mt-1.5">
+        დაასრულე თითოეული ფრაზა, გახსენი დამალული ადგილი და იპოვე 5-ვე საჩუქარი!
+      </p>
+
+      <!-- Progress Bar & Step Dots -->
+      <div class="mt-5">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-semibold mb-2">
+          <span class="text-[#2D5A3C]" id="progressLabel">პროგრესი: 0/5 გახსნილი</span>
+          <span class="text-[#9E2A2B]" id="stepCounter">ნაბიჯი 1 / 5</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-[#F7F3E8] border border-[#C59B27]/60 overflow-hidden p-0.5">
+          <div
+            id="progressBar"
+            class="h-full rounded-full transition-all duration-500 ease-out"
+            style="width: 0%; background: linear-gradient(90deg, #2D5A3C 0%, #C59B27 65%, #9E2A2B 100%);"
+          ></div>
+        </div>
+
+        <!-- Step selector tabs (unlocked/completed steps can be revisited) -->
+        <div id="stepTabs" class="grid grid-cols-5 gap-2 mt-3" role="tablist" aria-label="ქვესტის ნაბიჯები"></div>
+      </div>
+    </header>
+
+    <!-- Main Active Quest Card -->
+    <section id="questCard" class="quest-card rounded-3xl p-5 sm:p-7">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <span
+          id="stepBadge"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold text-white bg-[#9E2A2B]"
+        >
+          მინიშნება #1
+        </span>
+        <span
+          id="statusPill"
+          class="text-xs font-semibold px-3 py-1 rounded-full bg-[#F7F3E8] text-[#2D5A3C] border border-[#2D5A3C]/25"
+        >
+          ელოდება პასუხს
+        </span>
+      </div>
+
+      <!-- Phrase Starter -->
+      <div class="rounded-2xl bg-[#F7F3E8] border border-[#C59B27]/50 p-5 sm:p-6 text-center">
+        <p class="text-xs uppercase tracking-wider font-semibold text-[#2D5A3C] mb-2">
+          დაასრულე ფრაზა
+        </p>
+        <p id="phraseStarter" class="text-2xl sm:text-3xl font-extrabold text-[#222623] leading-snug">
+          უკვე მეტკინა...
+        </p>
+      </div>
+
+      <!-- Answer Form -->
+      <form id="answerForm" class="mt-5 flex flex-col gap-3" novalidate>
+        <label for="answerInput" class="text-sm font-semibold text-[#2D5A3C]">
+          ჩაწერე გაგრძელება:
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="answerInput"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="მაგ: თავი..."
+            class="flex-1 rounded-2xl border-2 border-[#C59B27]/60 bg-white px-4 py-3.5 text-base sm:text-lg font-medium text-[#222623] focus:outline-none focus:border-[#2D5A3C] transition"
+          />
+          <button
+            type="submit"
+            class="btn-festive rounded-2xl px-6 py-3.5 text-white font-bold text-base cursor-pointer shrink-0"
+          >
+            შემოწმება
+          </button>
+        </div>
+      </form>
+
+      <!-- Feedback Message -->
+      <div
+        id="feedbackBox"
+        class="hidden mt-3 rounded-2xl px-4 py-3 text-sm font-semibold border"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+      <!-- Hint Box (hidden until requested) -->
+      <div
+        id="hintBox"
+        class="hidden mt-3 rounded-2xl px-4 py-3 text-sm bg-[#C59B27]/15 border border-[#C59B27]/60 text-[#222623]"
+      >
+        <span class="font-bold text-[#9E2A2B]">მინიშნება:</span>
+        <span id="hintText"></span>
+      </div>
+
+      <!-- Revealed Hiding Spot Card -->
+      <div
+        id="revealBox"
+        class="hidden mt-5 rounded-2xl border-2 border-[#2D5A3C] bg-gradient-to-br from-[#2D5A3C]/10 via-[#F7F3E8] to-[#C59B27]/15 p-5"
+      >
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#2D5A3C]">
+            ✓ პასუხი მიღებულია!
+          </span>
+          <span
+            id="revealedAnswerChip"
+            class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#2D5A3C] text-white"
+          ></span>
+        </div>
+        <p class="text-sm font-semibold text-[#9E2A2B]">საჩუქრის ადგილი:</p>
+        <p id="revealedSpot" class="text-lg sm:text-xl font-extrabold text-[#222623] mt-0.5"></p>
+
+        <div id="finaleBanner" class="hidden mt-4 rounded-xl bg-[#9E2A2B] text-white p-4 text-center">
+          <p class="text-lg sm:text-xl font-extrabold">გილოცავ ახალ წელს! 🎉</p>
+          <p class="text-xs sm:text-sm text-[#F7F3E8]/95 mt-1">
+            ყველა 5 საჩუქრის მინიშნება გახსნილია!
+          </p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2.5">
+          <button
+            id="nextStepBtn"
+            type="button"
+            class="btn-pine flex-1 rounded-2xl px-5 py-3 text-white font-bold text-sm sm:text-base cursor-pointer"
+          >
+            შემდეგი მინიშნება →
+          </button>
+        </div>
+      </div>
+
+      <!-- Secondary Actions: Hint & Parent Override Toggle -->
+      <div class="mt-5 pt-4 border-t border-[#C59B27]/35 flex flex-wrap items-center justify-between gap-2">
+        <button
+          id="hintBtn"
+          type="button"
+          class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-[#F7F3E8] text-[#2D5A3C] border border-[#2D5A3C]/30 hover:bg-[#2D5A3C]/10 transition cursor-pointer"
+        >
+          💡 მინიშნება
+        </button>
+
+        <button
+          id="parentToggleBtn"
+          type="button"
+          class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#6C736E] hover:text-[#9E2A2B] hover:bg-[#9E2A2B]/5 transition cursor-pointer"
+        >
+          🔒 მშობლის დახმარება
+        </button>
+      </div>
+
+      <!-- Hidden Parent Override Panel -->
+      <div
+        id="parentPanel"
+        class="hidden mt-3 rounded-2xl bg-[#F7F3E8] border border-dashed border-[#9E2A2B]/60 p-4"
+      >
+        <p class="text-xs sm:text-sm font-semibold text-[#9E2A2B] mb-2">
+          მშობლის პანელი (შემთხვევით რომ არ გაიხსნას)
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="skipStepBtn"
+            type="button"
+            class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold bg-[#9E2A2B] text-white hover:opacity-95 transition cursor-pointer"
+          >
+            გამოტოვება და ადგილის გახსნა
+          </button>
+          <button
+            id="resetQuestBtn"
+            type="button"
+            class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-white text-[#222623] border border-[#C59B27]/70 hover:bg-[#F7F3E8] transition cursor-pointer"
+          >
+            თავიდან დაწყება (Reset)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Completed Summary Drawer (shows unlocked gifts so far) -->
+    <section class="quest-card rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm sm:text-base font-bold text-[#2D5A3C]">
+          გახსნილი საჩუქრების სია
+        </h2>
+        <span class="text-xs text-[#6C736E]">ინახება ავტომატურად</span>
+      </div>
+      <ul id="unlockedList" class="space-y-2 text-sm"></ul>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 5-step Georgian New Year Gift Quest data.
+     * Each step has a phrase starter, accepted answers (normalized on check),
+     * a subtle hint, and the hiding spot revealed upon unlock.
+     */
+    const QUEST_STEPS = [
+      {
+        id: 1,
+        starter: 'უკვე მეტკინა...',
+        answers: ['თავი', 'თავი!', 'თავი.'],
+        hint: 'რისი ტკივილი იცი ხოლმე ხშირად? (1 სიტყვა)',
+        spot: 'ცივი საკუჭნაო, თაროები შეამოწმე',
+        isFinale: false,
+      },
+      {
+        id: 2,
+        starter: 'Dirty...',
+        answers: ['tim', 'ტიმ', 'თიმ'],
+        hint: 'ინგლისური სახელია, 3 ასო.',
+        spot: 'ნიკას ოთახის კარადა, სადაც საკიდებია',
+        isFinale: false,
+      },
+      {
+        id: 3,
+        starter: 'გოგინში...',
+        answers: ['ჩავიფსი', 'ჩავიფსი!', 'ჩავიფსი.'],
+        hint: 'ჩვენი საყვარელი სასაცილო რეაქცია სიცილისას.',
+        spot: 'დედას აბაზანა, ქვედა უჯრა',
+        isFinale: false,
+      },
+      {
+        id: 4,
+        starter: 'იცი რატომ ვეძახი დებილს?...',
+        answers: [
+          'იმიტომ რომ მართლა დებილია',
+          'იმიტომ რომ მართლა დებილია!',
+          'მართლა დებილია',
+        ],
+        hint: 'პირდაპირი, ყველაზე მარტივი ახსნა იწყება სიტყვით „იმიტომ“.',
+        spot: 'მაღლა საკუჭნაო, თაროები შეამოწმე',
+        isFinale: false,
+      },
+      {
+        id: 5,
+        starter: 'შობელი...',
+        answers: ['დათა', 'დათა!', 'დათა.'],
+        hint: 'ფინალური ფრაზის ბოლო სიტყვა — სახელია.',
+        spot: 'ბუხარი, ნაძვისხის უკან',
+        isFinale: true,
+      },
+    ];
+
+    const STORAGE_KEY = 'ny_gift_quest_georgia_v1';
+
+    // Load persisted state from localStorage with safe fallback
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { currentStep: 0, unlocked: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          currentStep:
+            typeof parsed.currentStep === 'number'
+              ? Math.max(0, Math.min(QUEST_STEPS.length - 1, parsed.currentStep))
+              : 0,
+          unlocked: Array.isArray(parsed.unlocked)
+            ? parsed.unlocked.filter((i) => Number.isInteger(i) && i >= 0 && i < QUEST_STEPS.length)
+            : [],
+        };
+      } catch (err) {
+        return { currentStep: 0, unlocked: [] };
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage quota errors in restricted modes
+      }
+    }
+
+    // Normalize Georgian & Latin text for flexible, punctuation-tolerant matching
+    function normalizeAnswer(text) {
+      return (text || '')
+        .toLowerCase()
+        .replace(/[.,!?…"'“”„«»()\-–—:;/\\]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Elements
+    const progressLabel = document.getElementById('progressLabel');
+    const stepCounter = document.getElementById('stepCounter');
+    const progressBar = document.getElementById('progressBar');
+    const stepTabs = document.getElementById('stepTabs');
+    const questCard = document.getElementById('questCard');
+    const stepBadge = document.getElementById('stepBadge');
+    const statusPill = document.getElementById('statusPill');
+    const phraseStarter = document.getElementById('phraseStarter');
+    const answerForm = document.getElementById('answerForm');
+    const answerInput = document.getElementById('answerInput');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const hintBtn = document.getElementById('hintBtn');
+    const hintBox = document.getElementById('hintBox');
+    const hintText = document.getElementById('hintText');
+    const revealBox = document.getElementById('revealBox');
+    const revealedAnswerChip = document.getElementById('revealedAnswerChip');
+    const revealedSpot = document.getElementById('revealedSpot');
+    const finaleBanner = document.getElementById('finaleBanner');
+    const nextStepBtn = document.getElementById('nextStepBtn');
+    const parentToggleBtn = document.getElementById('parentToggleBtn');
+    const parentPanel = document.getElementById('parentPanel');
+    const skipStepBtn = document.getElementById('skipStepBtn');
+    const resetQuestBtn = document.getElementById('resetQuestBtn');
+    const unlockedList = document.getElementById('unlockedList');
+    const confettiLayer = document.getElementById('confettiLayer');
+
+    function showFeedback(message, type) {
+      feedbackBox.classList.remove(
+        'hidden',
+        'bg-[#9E2A2B]/10',
+        'border-[#9E2A2B]/50',
+        'text-[#9E2A2B]',
+        'bg-[#2D5A3C]/10',
+        'border-[#2D5A3C]/50',
+        'text-[#2D5A3C]'
+      );
+      if (type === 'error') {
+        feedbackBox.classList.add('bg-[#9E2A2B]/10', 'border-[#9E2A2B]/50', 'text-[#9E2A2B]');
+      } else {
+        feedbackBox.classList.add('bg-[#2D5A3C]/10', 'border-[#2D5A3C]/50', 'text-[#2D5A3C]');
+      }
+      feedbackBox.textContent = message;
+    }
+
+    function clearFeedback() {
+      feedbackBox.classList.add('hidden');
+      feedbackBox.textContent = '';
+    }
+
+    function triggerConfetti(count = 48) {
+      const colors = ['#9E2A2B', '#2D5A3C', '#C59B27', '#F7F3E8', '#D94E4F'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti-piece';
+        const size = 7 + Math.random() * 8;
+        piece.style.width = `${size}px`;
+        piece.style.height = `${size * (0.6 + Math.random() * 0.9)}px`;
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${2.2 + Math.random() * 2.1}s`;
+        piece.style.animationDelay = `${Math.random() * 0.45}s`;
+        confettiLayer.appendChild(piece);
+
+        piece.addEventListener('animationend', () => piece.remove());
+      }
+    }
+
+    function renderStepTabs() {
+      stepTabs.innerHTML = '';
+      QUEST_STEPS.forEach((step, idx) => {
+        const isUnlocked = state.unlocked.includes(idx);
+        const isCurrent = idx === state.currentStep;
+        const canOpen = isUnlocked || idx <= Math.max(0, ...state.unlocked, 0) || idx === state.currentStep;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = `#${step.id}`;
+        btn.setAttribute('aria-label', `მინიშნება ${step.id}`);
+        btn.className = [
+          'py-2 rounded-xl text-xs sm:text-sm font-bold border transition',
+          isCurrent
+            ? 'bg-[#9E2A2B] text-white border-[#C59B27] scale-[1.02]'
+            : isUnlocked
+            ? 'bg-[#2D5A3C] text-white border-[#2D5A3C] cursor-pointer'
+            : 'bg-[#F7F3E8] text-[#6C736E] border-[#C59B27]/40',
+          canOpen ? 'cursor-pointer' : 'opacity-65 cursor-not-allowed',
+        ].join(' ');
+
+        btn.addEventListener('click', () => {
+          if (!canOpen) return;
+          state.currentStep = idx;
+          saveState();
+          render();
+        });
+
+        stepTabs.appendChild(btn);
+      });
+    }
+
+    function renderUnlockedList() {
+      unlockedList.innerHTML = '';
+      QUEST_STEPS.forEach((step, idx) => {
+        const isUnlocked = state.unlocked.includes(idx);
+        const li = document.createElement('li');
+        li.className = [
+          'flex items-start justify-between gap-3 rounded-2xl px-3.5 py-2.5 border',
+          isUnlocked
+            ? 'bg-[#2D5A3C]/8 border-[#2D5A3C]/30 text-[#222623]'
+            : 'bg-[#F7F3E8]/70 border-[#C59B27]/30 text-[#7A827C]',
+        ].join(' ');
+
+        li.innerHTML = `
+          <div>
+            <span class="font-bold ${isUnlocked ? 'text-[#2D5A3C]' : 'text-[#6C736E]'}">
+              საჩუქარი #${step.id}:
+            </span>
+            <span>${isUnlocked ? step.spot : 'დამალულია — დაასრულე „' + step.starter + '“'}</span>
+          </div>
+          <span class="text-xs font-bold shrink-0 px-2 py-0.5 rounded-full ${
+            isUnlocked ? 'bg-[#2D5A3C] text-white' : 'bg-white border border-[#C59B27]/50'
+          }">
+            ${isUnlocked ? '✓' : '🔒'}
+          </span>
+        `;
+        unlockedList.appendChild(li);
+      });
+    }
+
+    function render(animateReveal = false) {
+      const idx = state.currentStep;
+      const step = QUEST_STEPS[idx];
+      const unlockedCount = state.unlocked.length;
+      const isUnlocked = state.unlocked.includes(idx);
+
+      // Update progress
+      progressLabel.textContent = `პროგრესი: ${unlockedCount}/5 გახსნილი`;
+      stepCounter.textContent = `ნაბიჯი ${step.id} / 5`;
+      progressBar.style.width = `${(unlockedCount / QUEST_STEPS.length) * 100}%`;
+
+      // Update active card header
+      stepBadge.textContent = step.isFinale ? `ფინალური მინიშნება #${step.id}` : `მინიშნება #${step.id}`;
+      phraseStarter.textContent = step.starter;
+      hintText.textContent = step.hint;
+      hintBox.classList.add('hidden');
+
+      if (isUnlocked) {
+        statusPill.textContent = 'გახსნილია ✓';
+        statusPill.className =
+          'text-xs font-bold px-3 py-1 rounded-full bg-[#2D5A3C] text-white';
+
+        answerInput.value = step.answers[0].replace(/[!.]$/, '');
+        answerInput.disabled = true;
+
+        revealBox.classList.remove('hidden', 'reveal-anim');
+        if (animateReveal) {
+          void revealBox.offsetWidth;
+          revealBox.classList.add('reveal-anim');
+        }
+        revealedAnswerChip.textContent = `პასუხი: ${step.answers[0].replace(/[!.]$/, '')}`;
+        revealedSpot.textContent = step.spot;
+
+        if (step.isFinale) {
+          finaleBanner.classList.remove('hidden');
+          nextStepBtn.textContent = 'ყველა საჩუქარი გახსნილია 🎉';
+          nextStepBtn.disabled = true;
+          nextStepBtn.classList.add('opacity-75', 'cursor-default');
+        } else {
+          finaleBanner.classList.add('hidden');
+          nextStepBtn.textContent = 'შემდეგი მინიშნება →';
+          nextStepBtn.disabled = false;
+          nextStepBtn.classList.remove('opacity-75', 'cursor-default');
+        }
+      } else {
+        statusPill.textContent = 'ელოდება პასუხს';
+        statusPill.className =
+          'text-xs font-semibold px-3 py-1 rounded-full bg-[#F7F3E8] text-[#2D5A3C] border border-[#2D5A3C]/25';
+
+        answerInput.value = '';
+        answerInput.disabled = false;
+        revealBox.classList.add('hidden');
+        finaleBanner.classList.add('hidden');
+      }
+
+      renderStepTabs();
+      renderUnlockedList();
+    }
+
+    function unlockCurrentStep(viaOverride = false) {
+      const idx = state.currentStep;
+      const step = QUEST_STEPS[idx];
+
+      if (!state.unlocked.includes(idx)) {
+        state.unlocked.push(idx);
+        saveState();
+      }
+
+      clearFeedback();
+      if (viaOverride) {
+        showFeedback('მშობლის დახმარებით ადგილი გაიხსნა.', 'success');
+      } else {
+        showFeedback('სწორია! ახალი ადგილი გამოჩნდა.', 'success');
+      }
+
+      triggerConfetti(step.isFinale ? 95 : 34);
+      render(true);
+    }
+
+    answerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idx = state.currentStep;
+      if (state.unlocked.includes(idx)) return;
+
+      const step = QUEST_STEPS[idx];
+      const userNorm = normalizeAnswer(answerInput.value);
+
+      if (!userNorm) {
+        showFeedback('ჯერ ჩაწერე ფრაზის გაგრძელება.', 'error');
+        questCard.classList.remove('shake-anim');
+        void questCard.offsetWidth;
+        questCard.classList.add('shake-anim');
+        answerInput.focus();
+        return;
+      }
+
+      const accepted = step.answers.map(normalizeAnswer);
+      if (accepted.includes(userNorm)) {
+        unlockCurrentStep(false);
+      } else {
+        showFeedback('არ არის ზუსტი — სცადე კიდევ ან გამოიყენე „მინიშნება“.', 'error');
+        questCard.classList.remove('shake-anim');
+        void questCard.offsetWidth;
+        questCard.classList.add('shake-anim');
+        answerInput.select();
+      }
+    });
+
+    hintBtn.addEventListener('click', () => {
+      hintBox.classList.toggle('hidden');
+    });
+
+    nextStepBtn.addEventListener('click', () => {
+      if (state.currentStep < QUEST_STEPS.length - 1) {
+        state.currentStep += 1;
+        saveState();
+        clearFeedback();
+        render(false);
+        answerInput.focus();
+      }
+    });
+
+    parentToggleBtn.addEventListener('click', () => {
+      parentPanel.classList.toggle('hidden');
+    });
+
+    skipStepBtn.addEventListener('click', () => {
+      unlockCurrentStep(true);
+    });
+
+    resetQuestBtn.addEventListener('click', () => {
+      state = { currentStep: 0, unlocked: [] };
+      saveState();
+      clearFeedback();
+      parentPanel.classList.add('hidden');
+      render(false);
+      answerInput.focus();
+    });
+
+    // Initial render
+    render(false);
+  </script>
+</body>
+</html>
